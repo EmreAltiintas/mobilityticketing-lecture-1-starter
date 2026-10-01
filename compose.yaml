@@ -14,3 +14,19 @@ services:
       interval: 2s
       timeout: 3s
       retries: 15
+
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - ./database/mongodb:/scripts:ro
+      - mobility-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  mobility-mongo:
