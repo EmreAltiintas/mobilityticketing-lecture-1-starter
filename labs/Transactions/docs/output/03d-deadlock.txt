@@ -1,0 +1,71 @@
+# run 03d-deadlock
+# A: 03d-deadlock.sql  first_trip=T-LAST,second_trip=T-OTHER,pause=2
+# B: 03d-deadlock.sql  delay=1,first_trip=T-OTHER,second_trip=T-LAST,pause=2
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.249 ms
+BEGIN;
+BEGIN
+Time: 0.046 ms
+SELECT id FROM lab09.trips WHERE id = 'T-LAST' FOR UPDATE;
+   id   
+--------
+ T-LAST
+(1 row)
+
+Time: 0.458 ms
+SELECT pg_sleep(2) 
+Time: 2002.249 ms (00:02.002)
+SELECT id FROM lab09.trips WHERE id = 'T-OTHER' FOR UPDATE;
+   id    
+---------
+ T-OTHER
+(1 row)
+
+Time: 2001.617 ms (00:02.002)
+SELECT pg_sleep(0) 
+Time: 0.116 ms
+COMMIT;
+COMMIT
+Time: 1.193 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1) 
+Time: 1001.402 ms (00:01.001)
+BEGIN;
+BEGIN
+Time: 0.060 ms
+SELECT id FROM lab09.trips WHERE id = 'T-OTHER' FOR UPDATE;
+   id    
+---------
+ T-OTHER
+(1 row)
+
+Time: 0.515 ms
+SELECT pg_sleep(2) 
+Time: 2002.170 ms (00:02.002)
+SELECT id FROM lab09.trips WHERE id = 'T-LAST' FOR UPDATE;
+psql:/lab/sql/variants/03d-deadlock.sql:8: ERROR:  40P01: deadlock detected
+DETAIL:  Process 3224 waits for ShareLock on transaction 1076; blocked by process 3223.
+Process 3223 waits for ShareLock on transaction 1077; blocked by process 3224.
+HINT:  See server log for query details.
+CONTEXT:  while locking tuple (0,1) in relation "trips"
+LOCATION:  DeadLockReport, deadlock.c:1130
+Time: 1000.373 ms (00:01.000)
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+(0 rows)
+

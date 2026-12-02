@@ -1,0 +1,100 @@
+# run 06-same-request-T-TWO-A-COMMIT
+# A: 06-concurrent-request.sql  hold=4,finish=COMMIT,trip_id=T-TWO,request_id=req-X,passenger_id=pax-A
+# B: 06-concurrent-request.sql  delay=1.5,trip_id=T-TWO,request_id=req-X,passenger_id=pax-A
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.277 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.054 ms
+SELECT 'A' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ A       | before book | 17.847
+(1 row)
+
+Time: 0.201 ms
+SELECT lab09.book('req-X', 'pax-A', 'T-TWO') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 1.680 ms
+SELECT 'A' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ A       | book returned | 17.849
+(1 row)
+
+Time: 0.071 ms
+SELECT pg_sleep(4) 
+Time: 4004.153 ms (00:04.004)
+SELECT 'A' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ A       | finish | 21.853
+(1 row)
+
+Time: 0.147 ms
+COMMIT;
+COMMIT
+Time: 1.965 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1.5) 
+Time: 1501.849 ms (00:01.502)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.075 ms
+SELECT 'B' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ B       | before book | 19.349
+(1 row)
+
+Time: 0.279 ms
+SELECT lab09.book('req-X', 'pax-A', 'T-TWO') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 2506.696 ms (00:02.507)
+SELECT 'B' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ B       | book returned | 21.856
+(1 row)
+
+Time: 0.110 ms
+SELECT pg_sleep(0) 
+Time: 0.099 ms
+SELECT 'B' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ B       | finish | 21.856
+(1 row)
+
+Time: 0.079 ms
+COMMIT;
+COMMIT
+Time: 1.449 ms
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              1 |             1 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-X      | pax-A        | T-TWO
+(1 row)
+

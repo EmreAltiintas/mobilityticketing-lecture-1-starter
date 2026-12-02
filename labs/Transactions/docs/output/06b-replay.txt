@@ -1,0 +1,77 @@
+# run 06b-replay (single session)
+Pager usage is off.
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-1', 'passenger-A', 'T-LAST') AS first_call;
+ first_call 
+------------
+          1
+(1 row)
+
+COMMIT;
+COMMIT
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-1', 'passenger-A', 'T-LAST') AS replay_same_details;
+ replay_same_details 
+---------------------
+                   1
+(1 row)
+
+COMMIT;
+COMMIT
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-1', 'passenger-B', 'T-LAST') AS other_passenger;
+psql:/lab/sql/variants/06b-replay.sql:12: ERROR:  P0001: Request rep-1 was already used for another passenger or trip
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 19 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+ROLLBACK;
+ROLLBACK
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-1', 'passenger-A', 'T-OTHER') AS other_trip;
+ROLLBACK;
+psql:/lab/sql/variants/06b-replay.sql:15: ERROR:  P0001: Request rep-1 was already used for another passenger or trip
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 19 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+ROLLBACK
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-2', 'passenger-B', 'T-LAST') AS new_request_on_full_trip;
+ROLLBACK;
+psql:/lab/sql/variants/06b-replay.sql:18: ERROR:  P0001: Trip T-LAST is full
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 26 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+ROLLBACK
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-3', 'passenger-A', 'T-CANCELLED') AS cancelled_trip;
+psql:/lab/sql/variants/06b-replay.sql:21: ERROR:  P0001: Trip T-CANCELLED is not scheduled
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 23 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+ROLLBACK;
+ROLLBACK
+BEGIN;
+BEGIN
+SELECT lab09.book('rep-4', 'passenger-A', 'T-MISSING') AS missing_trip;
+psql:/lab/sql/variants/06b-replay.sql:24: ERROR:  P0001: Trip T-MISSING does not exist
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 9 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+ROLLBACK;
+ROLLBACK
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              1 |             1 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | rep-1      | passenger-A  | T-LAST
+(1 row)
+

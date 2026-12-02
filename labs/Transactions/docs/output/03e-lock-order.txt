@@ -1,0 +1,79 @@
+# run 03e-lock-order
+# A: 03e-lock-order.sql  first_trip=T-LAST,second_trip=T-OTHER,pause=2
+# B: 03e-lock-order.sql  delay=1,first_trip=T-OTHER,second_trip=T-LAST,pause=2
+
+## session A
+Timing is on.
+SELECT least('T-LAST', 'T-OTHER') AS lo, greatest('T-LAST', 'T-OTHER') AS hi 
+Time: 0.287 ms
+SELECT pg_sleep(0) 
+Time: 0.165 ms
+BEGIN;
+BEGIN
+Time: 0.053 ms
+SELECT id FROM lab09.trips WHERE id = 'T-LAST' FOR UPDATE;
+   id   
+--------
+ T-LAST
+(1 row)
+
+Time: 0.351 ms
+SELECT pg_sleep(2) 
+Time: 2002.167 ms (00:02.002)
+SELECT id FROM lab09.trips WHERE id = 'T-OTHER' FOR UPDATE;
+   id    
+---------
+ T-OTHER
+(1 row)
+
+Time: 0.197 ms
+SELECT pg_sleep(0) 
+Time: 0.083 ms
+COMMIT;
+COMMIT
+Time: 1.191 ms
+
+## session B
+Timing is on.
+SELECT least('T-OTHER', 'T-LAST') AS lo, greatest('T-OTHER', 'T-LAST') AS hi 
+Time: 0.251 ms
+SELECT pg_sleep(1) 
+Time: 1001.336 ms (00:01.001)
+BEGIN;
+BEGIN
+Time: 0.081 ms
+SELECT id FROM lab09.trips WHERE id = 'T-LAST' FOR UPDATE;
+   id   
+--------
+ T-LAST
+(1 row)
+
+Time: 1002.917 ms (00:01.003)
+SELECT pg_sleep(2) 
+Time: 2002.195 ms (00:02.002)
+SELECT id FROM lab09.trips WHERE id = 'T-OTHER' FOR UPDATE;
+   id    
+---------
+ T-OTHER
+(1 row)
+
+Time: 0.199 ms
+SELECT pg_sleep(0) 
+Time: 0.079 ms
+COMMIT;
+COMMIT
+Time: 0.986 ms
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+(0 rows)
+

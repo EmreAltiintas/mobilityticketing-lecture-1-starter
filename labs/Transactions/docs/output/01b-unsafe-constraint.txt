@@ -1,0 +1,80 @@
+# run 01b-unsafe-constraint
+# A: 01b-unsafe-constraint.sql  hold=3,pause=3,trip_id=T-LAST,request_id=req-A,passenger_id=pax-A
+# B: 01b-unsafe-constraint.sql  delay=1,pause=3,trip_id=T-LAST,request_id=req-B,passenger_id=pax-B
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.168 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.054 ms
+SELECT reserved_seats AS seen_reserved,
+       status = 'Scheduled' AND reserved_seats < capacity AS can_book
+FROM lab09.trips
+WHERE id = 'T-LAST'
+Time: 0.389 ms
+Observed reserved_seats=0; can_book=t
+SELECT pg_sleep(3) 
+Time: 3003.133 ms (00:03.003)
+UPDATE lab09.trips
+SET reserved_seats = reserved_seats + 1
+WHERE id = 'T-LAST';
+UPDATE 1
+Time: 0.346 ms
+INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+VALUES ('req-A', 'pax-A', 'T-LAST')
+RETURNING id;
+ id 
+----
+  1
+(1 row)
+
+INSERT 0 1
+Time: 0.476 ms
+SELECT pg_sleep(3) 
+Time: 3003.149 ms (00:03.003)
+COMMIT;
+COMMIT
+Time: 1.056 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1) 
+Time: 1001.386 ms (00:01.001)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.074 ms
+SELECT reserved_seats AS seen_reserved,
+       status = 'Scheduled' AND reserved_seats < capacity AS can_book
+FROM lab09.trips
+WHERE id = 'T-LAST'
+Time: 0.467 ms
+Observed reserved_seats=0; can_book=t
+SELECT pg_sleep(3) 
+Time: 3002.077 ms (00:03.002)
+UPDATE lab09.trips
+SET reserved_seats = reserved_seats + 1
+WHERE id = 'T-LAST';
+psql:/lab/sql/variants/01b-unsafe-constraint.sql:11: ERROR:  23514: new row for relation "trips" violates check constraint "trips_check"
+DETAIL:  Failing row contains (T-LAST, Scheduled, 1, 2).
+SCHEMA NAME:  lab09
+TABLE NAME:  trips
+CONSTRAINT NAME:  trips_check
+LOCATION:  ExecConstraints, execMain.c:2074
+Time: 2006.465 ms (00:02.006)
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              1 |             1 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-A      | pax-A        | T-LAST
+(1 row)
+

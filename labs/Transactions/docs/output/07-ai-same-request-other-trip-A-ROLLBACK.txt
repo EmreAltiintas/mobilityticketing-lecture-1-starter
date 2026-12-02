@@ -1,0 +1,100 @@
+# run 07-ai-same-request-other-trip-A-ROLLBACK
+# A: 06-concurrent-request.sql  hold=4,finish=ROLLBACK,trip_id=T-TWO,request_id=req-Y,passenger_id=pax-A
+# B: 06-concurrent-request.sql  delay=1.5,trip_id=T-OTHER,request_id=req-Y,passenger_id=pax-A
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.728 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.064 ms
+SELECT 'A' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ A       | before book | 07.978
+(1 row)
+
+Time: 0.218 ms
+SELECT lab09.book('req-Y', 'pax-A', 'T-TWO') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 1.396 ms
+SELECT 'A' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ A       | book returned | 07.980
+(1 row)
+
+Time: 0.133 ms
+SELECT pg_sleep(4) 
+Time: 4004.163 ms (00:04.004)
+SELECT 'A' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ A       | finish | 11.984
+(1 row)
+
+Time: 0.138 ms
+ROLLBACK;
+ROLLBACK
+Time: 0.131 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1.5) 
+Time: 1501.875 ms (00:01.502)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.080 ms
+SELECT 'B' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ B       | before book | 09.489
+(1 row)
+
+Time: 0.261 ms
+SELECT lab09.book('req-Y', 'pax-A', 'T-OTHER') AS booking_id;
+ booking_id 
+------------
+          2
+(1 row)
+
+Time: 2495.934 ms (00:02.496)
+SELECT 'B' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ B       | book returned | 11.985
+(1 row)
+
+Time: 0.097 ms
+SELECT pg_sleep(0) 
+Time: 0.101 ms
+SELECT 'B' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ B       | finish | 11.985
+(1 row)
+
+Time: 0.096 ms
+COMMIT;
+COMMIT
+Time: 1.047 ms
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              1 |             1 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  2 | req-Y      | pax-A        | T-OTHER
+(1 row)
+

@@ -1,0 +1,111 @@
+# run 05-repeatable-read-T-LAST
+# A: 05-isolation-retry.sql  iso=REPEATABLE READ,hold=3,pause=3,trip_id=T-LAST,request_id=req-A,passenger_id=pax-A
+# B: 05-isolation-retry.sql  iso=REPEATABLE READ,delay=1,pause=3,trip_id=T-LAST,request_id=req-B,passenger_id=pax-B
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.254 ms
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+BEGIN
+Time: 0.053 ms
+SELECT reserved_seats AS seen_reserved,
+       status = 'Scheduled' AND reserved_seats < capacity AS can_book
+FROM lab09.trips
+WHERE id = 'T-LAST'
+Time: 0.438 ms
+Observed reserved_seats=0; can_book=t
+SELECT pg_sleep(3) 
+Time: 3003.156 ms (00:03.003)
+UPDATE lab09.trips
+SET reserved_seats = 0 + 1
+WHERE id = 'T-LAST';
+UPDATE 1
+Time: 0.354 ms
+SQLSTATE after UPDATE: 00000
+INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+VALUES ('req-A', 'pax-A', 'T-LAST')
+RETURNING id;
+ id 
+----
+  1
+(1 row)
+
+INSERT 0 1
+Time: 0.488 ms
+SELECT pg_sleep(3) 
+Time: 3003.220 ms (00:03.003)
+COMMIT;
+COMMIT
+Time: 1.086 ms
+SQLSTATE after finish: 00000
+SELECT ('00000' = '40001' OR '00000' = '40001') AS retry 
+Time: 0.432 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1) 
+Time: 1001.411 ms (00:01.001)
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+BEGIN
+Time: 0.074 ms
+SELECT reserved_seats AS seen_reserved,
+       status = 'Scheduled' AND reserved_seats < capacity AS can_book
+FROM lab09.trips
+WHERE id = 'T-LAST'
+Time: 0.466 ms
+Observed reserved_seats=0; can_book=t
+SELECT pg_sleep(3) 
+Time: 3003.158 ms (00:03.003)
+UPDATE lab09.trips
+SET reserved_seats = 0 + 1
+WHERE id = 'T-LAST';
+Time: 2004.065 ms (00:02.004)
+SQLSTATE after UPDATE: 40001
+INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+VALUES ('req-B', 'pax-B', 'T-LAST')
+RETURNING id;
+psql:/lab/sql/variants/05-isolation-retry.sql:14: ERROR:  40001: could not serialize access due to concurrent update
+LOCATION:  ExecUpdate, nodeModifyTable.c:2415
+psql:/lab/sql/variants/05-isolation-retry.sql:20: ERROR:  25P02: current transaction is aborted, commands ignored until end of transaction block
+LOCATION:  exec_simple_query, postgres.c:1141
+Time: 0.110 ms
+SELECT pg_sleep(0) 
+psql:/lab/sql/variants/05-isolation-retry.sql:25: ERROR:  25P02: current transaction is aborted, commands ignored until end of transaction block
+LOCATION:  exec_simple_query, postgres.c:1141
+Time: 0.098 ms
+COMMIT;
+ROLLBACK
+Time: 0.083 ms
+SQLSTATE after finish: 25P02
+SELECT ('40001' = '40001' OR '25P02' = '40001') AS retry 
+Time: 0.229 ms
+Serialization failure. Retrying the whole transaction.
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+BEGIN
+Time: 0.056 ms
+SELECT reserved_seats AS seen_reserved,
+       status = 'Scheduled' AND reserved_seats < capacity AS can_book
+FROM lab09.trips
+WHERE id = 'T-LAST'
+Time: 0.152 ms
+Observed reserved_seats=1; can_book=f
+The read found no available seat. No booking was written.
+COMMIT;
+COMMIT
+Time: 0.081 ms
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              1 |             1 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-A      | pax-A        | T-LAST
+(1 row)
+

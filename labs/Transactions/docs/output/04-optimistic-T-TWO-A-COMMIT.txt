@@ -1,0 +1,110 @@
+# run 04-optimistic-T-TWO-A-COMMIT
+# A: 04-optimistic.sql  pause=2,hold=3,finish=COMMIT,trip_id=T-TWO,request_id=req-A,passenger_id=pax-A
+# B: 04-optimistic.sql  delay=0.8,pause=2,trip_id=T-TWO,request_id=req-B,passenger_id=pax-B
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.314 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.069 ms
+SELECT reserved_seats AS seen FROM lab09.trips WHERE id = 'T-TWO' 
+Time: 0.509 ms
+Attempt 1 read reserved_seats=0
+SELECT pg_sleep(2) 
+Time: 2002.179 ms (00:02.002)
+WITH u AS (
+    UPDATE lab09.trips
+    SET reserved_seats = reserved_seats + 1
+    WHERE id = 'T-TWO' AND status = 'Scheduled'
+      AND reserved_seats = 0 AND reserved_seats < capacity
+    RETURNING id
+)
+SELECT count(*) = 1 AS booked FROM u 
+Time: 0.517 ms
+INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+    VALUES ('req-A', 'pax-A', 'T-TWO')
+    RETURNING id;
+ id 
+----
+  1
+(1 row)
+
+INSERT 0 1
+Time: 0.507 ms
+SELECT pg_sleep(3) 
+Time: 3003.165 ms (00:03.003)
+COMMIT;
+COMMIT
+Time: 0.942 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(0.8) 
+Time: 801.234 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.079 ms
+SELECT reserved_seats AS seen FROM lab09.trips WHERE id = 'T-TWO' 
+Time: 0.449 ms
+Attempt 1 read reserved_seats=0
+SELECT pg_sleep(2) 
+Time: 2002.212 ms (00:02.002)
+WITH u AS (
+    UPDATE lab09.trips
+    SET reserved_seats = reserved_seats + 1
+    WHERE id = 'T-TWO' AND status = 'Scheduled'
+      AND reserved_seats = 0 AND reserved_seats < capacity
+    RETURNING id
+)
+SELECT count(*) = 1 AS booked FROM u 
+Time: 2196.154 ms (00:02.196)
+Attempt 1 matched no row. Rolling back and retrying in a new transaction.
+ROLLBACK;
+ROLLBACK
+Time: 0.089 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.054 ms
+SELECT reserved_seats AS seen FROM lab09.trips WHERE id = 'T-TWO' 
+Time: 0.160 ms
+Attempt 2 read reserved_seats=1
+WITH u AS (
+        UPDATE lab09.trips
+        SET reserved_seats = reserved_seats + 1
+        WHERE id = 'T-TWO' AND status = 'Scheduled'
+          AND reserved_seats = 1 AND reserved_seats < capacity
+        RETURNING id
+    )
+    SELECT count(*) = 1 AS booked FROM u 
+Time: 0.267 ms
+INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+        VALUES ('req-B', 'pax-B', 'T-TWO')
+        RETURNING id;
+ id 
+----
+  2
+(1 row)
+
+INSERT 0 1
+Time: 0.349 ms
+COMMIT;
+COMMIT
+Time: 0.579 ms
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              2 |             2 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-A      | pax-A        | T-TWO
+  2 | req-B      | pax-B        | T-TWO
+(2 rows)
+

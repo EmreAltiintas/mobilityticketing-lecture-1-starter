@@ -1,0 +1,86 @@
+# run 07-ai-same-request-other-trip-A-COMMIT
+# A: 06-concurrent-request.sql  hold=4,finish=COMMIT,trip_id=T-TWO,request_id=req-Y,passenger_id=pax-A
+# B: 06-concurrent-request.sql  delay=1.5,trip_id=T-OTHER,request_id=req-Y,passenger_id=pax-A
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.255 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.065 ms
+SELECT 'A' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ A       | before book | 03.155
+(1 row)
+
+Time: 0.188 ms
+SELECT lab09.book('req-Y', 'pax-A', 'T-TWO') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 1.806 ms
+SELECT 'A' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ A       | book returned | 03.157
+(1 row)
+
+Time: 0.080 ms
+SELECT pg_sleep(4) 
+Time: 4004.172 ms (00:04.004)
+SELECT 'A' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ A       | finish | 07.162
+(1 row)
+
+Time: 0.146 ms
+COMMIT;
+COMMIT
+Time: 0.902 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1.5) 
+Time: 1501.895 ms (00:01.502)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.135 ms
+SELECT 'B' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ B       | before book | 04.663
+(1 row)
+
+Time: 0.325 ms
+SELECT lab09.book('req-Y', 'pax-A', 'T-OTHER') AS booking_id;
+psql:/lab/sql/variants/06-concurrent-request.sql:6: ERROR:  23505: duplicate key value violates unique constraint "bookings_request_id_key"
+DETAIL:  Key (request_id)=(req-Y) already exists.
+CONTEXT:  SQL statement "INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+    VALUES (p_request_id, p_passenger_id, p_trip_id)
+    RETURNING id"
+PL/pgSQL function lab09.book(text,text,text) line 30 at SQL statement
+SCHEMA NAME:  lab09
+TABLE NAME:  bookings
+CONSTRAINT NAME:  bookings_request_id_key
+LOCATION:  _bt_check_unique, nbtinsert.c:666
+Time: 2499.731 ms (00:02.500)
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              0 |             0 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              1 |             1 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-Y      | pax-A        | T-TWO
+(1 row)
+

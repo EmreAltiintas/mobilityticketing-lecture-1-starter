@@ -1,0 +1,79 @@
+# run 06-two-requests-T-LAST-A-COMMIT
+# A: 06-concurrent-request.sql  hold=4,trip_id=T-LAST,request_id=req-A,passenger_id=pax-A
+# B: 06-concurrent-request.sql  delay=1.5,trip_id=T-LAST,request_id=req-B,passenger_id=pax-B
+
+## session A
+Timing is on.
+SELECT pg_sleep(0) 
+Time: 0.249 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.060 ms
+SELECT 'A' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ A       | before book | 27.419
+(1 row)
+
+Time: 0.245 ms
+SELECT lab09.book('req-A', 'pax-A', 'T-LAST') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 1.415 ms
+SELECT 'A' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ A       | book returned | 27.421
+(1 row)
+
+Time: 0.077 ms
+SELECT pg_sleep(4) 
+Time: 4004.211 ms (00:04.004)
+SELECT 'A' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ A       | finish | 31.425
+(1 row)
+
+Time: 0.162 ms
+COMMIT;
+COMMIT
+Time: 1.058 ms
+
+## session B
+Timing is on.
+SELECT pg_sleep(1.5) 
+Time: 1501.953 ms (00:01.502)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.103 ms
+SELECT 'B' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ B       | before book | 28.910
+(1 row)
+
+Time: 0.291 ms
+SELECT lab09.book('req-B', 'pax-B', 'T-LAST') AS booking_id;
+psql:/lab/sql/variants/06-concurrent-request.sql:6: ERROR:  P0001: Trip T-LAST is full
+CONTEXT:  PL/pgSQL function lab09.book(text,text,text) line 26 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+Time: 2517.095 ms (00:02.517)
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              1 |             1 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-A      | pax-A        | T-LAST
+(1 row)
+

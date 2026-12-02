@@ -1,0 +1,133 @@
+# run 03a-row-lock-A-COMMIT
+# A: 03a-row-lock.sql  hold=4,finish=COMMIT,trip_id=T-LAST,request_id=req-A,passenger_id=pax-A
+# B: 03a-row-lock.sql  delay=1.5,trip_id=T-LAST,request_id=req-B,passenger_id=pax-B
+
+## session A
+Timing is on.
+CREATE FUNCTION pg_temp.book(p_request_id text, p_passenger_id text, p_trip_id text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+    v_trip lab09.trips%ROWTYPE;
+    v_id bigint;
+BEGIN
+    SELECT * INTO v_trip FROM lab09.trips WHERE id = p_trip_id FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Trip % does not exist', p_trip_id;
+    END IF;
+    IF v_trip.status <> 'Scheduled' THEN
+        RAISE EXCEPTION 'Trip % is not scheduled', p_trip_id;
+    END IF;
+    IF v_trip.reserved_seats >= v_trip.capacity THEN
+        RAISE EXCEPTION 'Trip % is full', p_trip_id;
+    END IF;
+
+    UPDATE lab09.trips SET reserved_seats = reserved_seats + 1 WHERE id = p_trip_id;
+    INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+    VALUES (p_request_id, p_passenger_id, p_trip_id)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+CREATE FUNCTION
+Time: 2.084 ms
+SELECT pg_sleep(0) 
+Time: 0.134 ms
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.049 ms
+SELECT 'A' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ A       | before book | 02.374
+(1 row)
+
+Time: 0.189 ms
+SELECT pg_temp.book('req-A', 'pax-A', 'T-LAST') AS booking_id;
+ booking_id 
+------------
+          1
+(1 row)
+
+Time: 0.805 ms
+SELECT 'A' AS session, 'book returned' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |     step      |   at   
+---------+---------------+--------
+ A       | book returned | 02.375
+(1 row)
+
+Time: 0.075 ms
+SELECT pg_sleep(4) 
+Time: 4004.140 ms (00:04.004)
+SELECT 'A' AS session, 'finish' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |  step  |   at   
+---------+--------+--------
+ A       | finish | 06.379
+(1 row)
+
+Time: 0.132 ms
+COMMIT;
+COMMIT
+Time: 0.928 ms
+
+## session B
+Timing is on.
+CREATE FUNCTION pg_temp.book(p_request_id text, p_passenger_id text, p_trip_id text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+    v_trip lab09.trips%ROWTYPE;
+    v_id bigint;
+BEGIN
+    SELECT * INTO v_trip FROM lab09.trips WHERE id = p_trip_id FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Trip % does not exist', p_trip_id;
+    END IF;
+    IF v_trip.status <> 'Scheduled' THEN
+        RAISE EXCEPTION 'Trip % is not scheduled', p_trip_id;
+    END IF;
+    IF v_trip.reserved_seats >= v_trip.capacity THEN
+        RAISE EXCEPTION 'Trip % is full', p_trip_id;
+    END IF;
+
+    UPDATE lab09.trips SET reserved_seats = reserved_seats + 1 WHERE id = p_trip_id;
+    INSERT INTO lab09.bookings (request_id, passenger_id, trip_id)
+    VALUES (p_request_id, p_passenger_id, p_trip_id)
+    RETURNING id INTO v_id;
+    RETURN v_id;
+END;
+$$;
+CREATE FUNCTION
+Time: 1.544 ms
+SELECT pg_sleep(1.5) 
+Time: 1501.783 ms (00:01.502)
+BEGIN ISOLATION LEVEL READ COMMITTED;
+BEGIN
+Time: 0.100 ms
+SELECT 'B' AS session, 'before book' AS step, to_char(clock_timestamp(), 'SS.MS') AS at;
+ session |    step     |   at   
+---------+-------------+--------
+ B       | before book | 03.875
+(1 row)
+
+Time: 0.241 ms
+SELECT pg_temp.book('req-B', 'pax-B', 'T-LAST') AS booking_id;
+psql:/lab/sql/variants/03a-row-lock.sql:33: ERROR:  P0001: Trip T-LAST is full
+CONTEXT:  PL/pgSQL function pg_temp_64.book(text,text,text) line 15 at RAISE
+LOCATION:  exec_stmt_raise, pl_exec.c:3897
+Time: 2505.195 ms (00:02.505)
+
+## final state (run.sh inspect)
+     id      |  status   | capacity | reserved_seats | booking_count | counts_agree 
+-------------+-----------+----------+----------------+---------------+--------------
+ T-CANCELLED | Cancelled |        1 |              0 |             0 | t
+ T-LAST      | Scheduled |        1 |              1 |             1 | t
+ T-OTHER     | Scheduled |        2 |              0 |             0 | t
+ T-TWO       | Scheduled |        2 |              0 |             0 | t
+(4 rows)
+
+ id | request_id | passenger_id | trip_id 
+----+------------+--------------+---------
+  1 | req-A      | pax-A        | T-LAST
+(1 row)
+
