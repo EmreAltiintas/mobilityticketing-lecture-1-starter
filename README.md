@@ -6,7 +6,7 @@ The earlier PostgreSQL work (W35 to W38, Compulsory Assignment #1) is also here.
 
 ## Submitted commit
 
-Code and evidence commit: `PENDING-HASH`
+Code and evidence commit: `db01be24b4dcae1db63d9ee373636f824e05ed48`
 
 The next commit changes only this README. The tag `ca2-submission` points to it:
 
