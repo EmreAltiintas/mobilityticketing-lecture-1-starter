@@ -1,6 +1,8 @@
 # MobilityTicketing
 
-Databases for Developers (E2026). This is my Compulsory Assignment #2: the work from W40 to W47 on MobilityTicketing (MongoDB journey search, Redis cache, route overview, departure search, last-seat booking).
+Databases for Developers (E2026). This is our Compulsory Assignment #2: the work from W40 to W47 on MobilityTicketing (MongoDB journey search, Redis cache, route overview, departure search, last-seat booking).
+
+Group members: Emre Altintas and Justin Anthony Kapelke Jørgensen
 
 The earlier PostgreSQL work (W35 to W38, Compulsory Assignment #1) is also here. Its README is [docs/ca1-README.md](docs/ca1-README.md).
 
@@ -148,7 +150,7 @@ See [Submitted commit](#submitted-commit), [Setup](#setup) and [Reset](#reset).
 
 - NoSQL: [scripts](database/mongodb/lecture05/), [RESULTS.md](database/mongodb/lecture05/RESULTS.md)
 - Key-value: [CacheLab](labs/KeyValueRedis/database/redis/lecture06/CacheLab/), [evidence](labs/KeyValueRedis/docs/evidence/lecture06/README.md)
-- Database design optimization: [StudentApplication.cs](labs/DatabaseDesignOptimization/src/MobilityTicketing.Lecture07/StudentApplication.cs), [evidence](labs/DatabaseDesignOptimization/docs/evidence/lecture07/README.md)
+- Database design optimization: [StudentApplication.cs](labs/DatabaseDesignOptimization/src/MobilityTicketing.Lecture07/StudentApplication.cs), [evidence](labs/DatabaseDesignOptimization/docs/evidence/lecture07/README.md). [design.md](labs/DatabaseDesignOptimization/docs/design.md) explains why the board is computed live from the trips instead of kept in a summary table (section "Compute live vs maintain a summary table").
 - Query optimization: [candidate.sql](labs/QueryOptimization/queries/candidate.sql), [evidence.md](labs/QueryOptimization/docs/evidence.md)
 - Transactions: [book.sql](labs/Transactions/sql/book.sql), [evidence.md](labs/Transactions/docs/evidence.md)
 
