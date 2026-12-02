@@ -1,0 +1,133 @@
+RUN 2026-12-02T09:47:23Z section4+5
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+0
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+0
+== A
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=118
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+20
+> CacheLab cached morning
+hit search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=Redis trips=[LAB05-T-OK] mongoCalls=0 elapsedMs=88
+== B
+> CacheLab cached evening
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z source=MongoDB trips=[] mongoCalls=1 elapsedMs=110
+> redis-cli GET search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+{"schemaVersion":2,"cachedAtUtc":"2026-12-02T09:47:25.2047118+00:00","items":[]}
+> CacheLab cached evening
+hit search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z source=Redis trips=[] mongoCalls=0 elapsedMs=91
+== C
+> redis-cli EXPIRE search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z 1
+1
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+-2
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=115
+== D
+> redis-cli SET search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z not-json EX 60
+OK
+> CacheLab cached morning
+invalid search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=119
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+20
+> redis-cli SET search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z {"schemaVersion":1,"cachedAtUtc":"2026-10-02T06:00:00Z","items":[]} EX 60
+OK
+> CacheLab cached morning
+invalid search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=121
+> redis-cli SET search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z {"schemaVersion":2,"cachedAtUtc":"2026-10-02T06:00:00Z"} EX 60
+OK
+> CacheLab cached morning
+invalid search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=116
+> redis-cli SET search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z {"schemaVersion":2,"cachedAtUtc":"2026-10-02T06:00:00Z","items":[{"tripId":"X"}]} EX 60
+OK
+> CacheLab cached morning
+invalid search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=119
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+1
+== S5 cancel
+> CacheLab cached morning 300
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=115
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+300
+> mongosh: printjson(db.getSiblingDB("mobility").journey_search.updateMany({_id:/^LAB05:/},{$set:{"departures.$[d].status":"Cancelled"}},{arrayFilters:[{"d.tripId":"LAB05-T-OK"}]}))
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 6,
+  modifiedCount: 2,
+  upsertedCount: 0
+}
+> CacheLab uncached morning
+RESULT key=(none) source=MongoDB trips=[] mongoCalls=1 elapsedMs=55
+> CacheLab cached morning 300
+hit search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=Redis trips=[LAB05-T-OK] mongoCalls=0 elapsedMs=85
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning 300
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[] mongoCalls=1 elapsedMs=117
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+300
+== S5b delete before cancel reaches MongoDB
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning 300
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=118
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning 300
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=112
+> mongosh: printjson(db.getSiblingDB("mobility").journey_search.updateMany({_id:/^LAB05:/},{$set:{"departures.$[d].status":"Cancelled"}},{arrayFilters:[{"d.tripId":"LAB05-T-OK"}]}))
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 6,
+  modifiedCount: 2,
+  upsertedCount: 0
+}
+> CacheLab cached morning 300
+hit search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=Redis trips=[LAB05-T-OK] mongoCalls=0 elapsedMs=87
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning 20
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[] mongoCalls=1 elapsedMs=107
+== restore
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> CacheLab cached morning 20
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=115
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+20
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1

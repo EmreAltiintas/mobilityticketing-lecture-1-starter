@@ -1,0 +1,24 @@
+RUN 2026-12-02T09:49:45Z clean setup
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Removed 
+ Network mobilityticketing-lecture-6-starter-main_default Removing 
+ Network mobilityticketing-lecture-6-starter-main_default Removed 
+ Container mobilityticketing-lecture-6-starter-main-redis-1 Started 
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Started 
+mongo=healthy
+PONG
+Error: ENOENT: no such file or directory, open '/C:/Program Files/Git/scripts/lecture05/reset.js'
+RESULT key=(none) source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=59
+save
+
+appendonly
+no
+-- build/test
+    0 Warning(s)
+    0 Error(s)
+Passed!  - Failed:     0, Passed:    22, Skipped:     0, Total:    22, Duration: 11 s - CacheLab.Tests.dll (net8.0)
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+save  
+RESULT key=(none) source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=58

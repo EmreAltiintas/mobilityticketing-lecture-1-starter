@@ -1,0 +1,59 @@
+RUN 2026-12-02T09:49:31Z section8+9
+== S8
+> redis-cli SET availability:LAB06:TRIP-ONE 0 EX 60
+OK
+> redis-cli SET availability:LAB06:TRIP-TWO 10 EX 60
+OK
+> redis-cli GET availability:LAB06:TRIP-ONE
+0
+> redis-cli GET availability:LAB06:TRIP-TWO
+10
+> redis-cli TTL availability:LAB06:TRIP-ONE
+59
+> redis-cli SET availability:LAB06:TRIP-LUA 1 EX 60
+OK
+> redis-cli --eval decrement_if_positive.lua availability:LAB06:TRIP-LUA , 1
+0
+-1
+> redis-cli GET availability:LAB06:TRIP-LUA
+0
+> redis-cli TTL availability:LAB06:TRIP-LUA
+59
+> redis-cli DEL availability:LAB06:TRIP-LUA
+1
+> (after DEL) --eval decrement_if_positive.lua TRIP-LUA , 1
+-2
+> redis-cli GET availability:LAB06:TRIP-LUA
+
+> redis-cli EXISTS availability:LAB06:TRIP-LUA
+0
+> extra: TRIP-ONE (0) and TRIP-TWO (10)
+-1
+9
+> redis-cli GET availability:LAB06:TRIP-TWO
+9
+> redis-cli DEL availability:LAB06:TRIP-ONE availability:LAB06:TRIP-TWO
+2
+== S9
+> redis-cli SET route:LAB06:LINE-M2 {"id":"LINE-M2","operatorId":"OP-METRO","cityId":"CPH","mode":"metro","shortName":"M2","stops":["STOP-NORREPORT","STOP-KONGENS-NYTORV","STOP-AIRPORT"]} EX 3600
+OK
+> redis-cli GET route:LAB06:LINE-M2
+{"id":"LINE-M2","operatorId":"OP-METRO","cityId":"CPH","mode":"metro","shortName":"M2","stops":["STOP-NORREPORT","STOP-KONGENS-NYTORV","STOP-AIRPORT"]}
+> redis-cli TTL route:LAB06:LINE-M2
+3600
+> redis-cli DEL route:LAB06:LINE-M2
+1
+> redis-cli GET route:LAB06:LINE-M2
+
+> redis-cli SET stop:LAB06:STOP-NORREPORT {"id":"STOP-NORREPORT","cityId":"CPH","name":"Norreport"} EX 3600
+OK
+> redis-cli GET stop:LAB06:STOP-NORREPORT
+{"id":"STOP-NORREPORT","cityId":"CPH","name":"Norreport"}
+> redis-cli TTL stop:LAB06:STOP-NORREPORT
+3600
+> redis-cli DEL stop:LAB06:STOP-NORREPORT
+1
+> redis-cli GET stop:LAB06:STOP-NORREPORT
+
+== leftover LAB06 keys
+> redis-cli --scan --pattern *LAB06*

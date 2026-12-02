@@ -1,0 +1,30 @@
+RUN 2026-12-02T09:48:55Z section6 rerun with BacklogPolicy.FailFast
+ Container mobilityticketing-lecture-6-starter-main-redis-1 Stopped 
+> CacheLab probe
+connect+GetDatabase 527 ms
+GET failed 5 ms: RedisConnectionException: No connection is active/available to service this operation (message shortened)
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=572
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=573
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Stopped 
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+SEARCH FAILED after 2561 ms: TimeoutException: A timeout occurred after 1998ms selecting a server using CompositeServerSelector{ Selectors = ReadPreferenceServerSelector{ ReadPreference = { Mode : Pri
+ Container mobilityticketing-lecture-6-starter-main-redis-1 Started 
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Started 
+mongo=healthy
+> redis-cli PING
+PONG
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=119
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=113
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1

@@ -1,0 +1,42 @@
+RUN 2026-12-02T09:46:46Z section1+2
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+== S1
+> redis-cli SET stop:LAB06:STOP-NORREPORT Norreport Station EX 20
+OK
+> redis-cli GET stop:LAB06:STOP-NORREPORT
+Norreport Station
+> redis-cli TTL stop:LAB06:STOP-NORREPORT
+20
+> redis-cli GET stop:LAB06:STOP-NORREPORT
+
+> redis-cli TTL stop:LAB06:STOP-NORREPORT
+-2
+> CacheLab uncached morning
+RESULT key=(none) source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=59
+== S2
+> CacheLab uncached evening
+RESULT key=(none) source=MongoDB trips=[] mongoCalls=1 elapsedMs=55
+> CacheLab key morning
+search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+> CacheLab key evening
+search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T18:00:00.0000000Z:end:2026-10-02T19:00:00.0000000Z
+> CacheLab legacy morning 300
+miss search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+RESULT key=search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=122
+> redis-cli TTL search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+300
+> CacheLab legacy evening 300
+hit search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+RESULT key=search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT source=Redis trips=[LAB05-T-OK] mongoCalls=0 elapsedMs=84
+> CacheLab uncached evening
+RESULT key=(none) source=MongoDB trips=[] mongoCalls=1 elapsedMs=55
+> redis-cli DEL search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+1
+> CacheLab legacy evening 300
+miss search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+RESULT key=search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT source=MongoDB trips=[] mongoCalls=1 elapsedMs=111
+> redis-cli DEL search:LAB06:CPH:STOP-NORREPORT:STOP-AIRPORT
+1

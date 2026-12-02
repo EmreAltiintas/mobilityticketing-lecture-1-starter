@@ -1,0 +1,44 @@
+RUN 2026-12-02T09:47:46Z section6+7
+== S6 only redis stopped
+ Container mobilityticketing-lecture-6-starter-main-redis-1 Stopped 
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=6569
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=5567
+== S6 redis and mongo stopped
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Stopped 
+> CacheLab cached morning
+cache unavailable (read): RedisConnectionException
+SEARCH FAILED after 7561 ms: TimeoutException: A timeout occurred after 1999ms selecting a server using CompositeServerSelector{ Selectors = ReadPreferenceServerSelector{ ReadPreference = { Mode : Primary } }, LatencyLimitingServerSelector{ AllowedLatencyRange = 00:00:00.0150000 }, OperationsCountServerSelector }. Client view of cluster state is { ClusterId : "1", Type : "Unknown", State : "Disconnected", Servers : [{ ServerId: "{ ClusterId : 1, EndPoint : "127.0.0.1:27017" }", EndPoint: "127.0.0.1:27017", ReasonChanged: "Heartbeat", State: "Disconnected", ServerVersion: , TopologyVersion: , Type: "Unknown", HeartbeatException: "MongoDB.Driver.MongoConnectionException: An exception occurred while opening a connection to the server.
+== S6 restart
+ Container mobilityticketing-lecture-6-starter-main-redis-1 Started 
+ Container mobilityticketing-lecture-6-starter-main-mongo-1 Started 
+mongo=healthy
+> redis-cli PING
+PONG
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=124
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab cached morning
+miss search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+RESULT key=search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z source=MongoDB trips=[LAB05-T-OK] mongoCalls=1 elapsedMs=111
+== S7 concurrency
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+> CacheLab concurrent 10 200 20
+CONCURRENT calls=10 delayMs=200 events=[stored=10] mongoCalls=10 elapsedMs=328 trips=[LAB05-T-OK]
+> CacheLab concurrent 10 200 20
+CONCURRENT calls=10 delayMs=200 events=[hit=10] mongoCalls=0 elapsedMs=93 trips=[LAB05-T-OK]
+> redis-cli TTL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+20
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
+== S7 no delay for comparison
+> CacheLab concurrent 10 0 20
+CONCURRENT calls=10 delayMs=0 events=[stored=10] mongoCalls=10 elapsedMs=125 trips=[LAB05-T-OK]
+> redis-cli DEL search:LAB06:v2:city:CPH:origin:STOP-NORREPORT:destination:STOP-AIRPORT:start:2026-10-02T06:00:00.0000000Z:end:2026-10-02T07:00:00.0000000Z
+1
