@@ -1,0 +1,225 @@
+$ app reset
+Restored lab07: four routes, nine trips, no bookings or snapshots.
+[exit 0]
+$ app overview
+{
+  "Strategy": "live",
+  "FromUtc": "2026-10-23T06:00:00Z",
+  "ToUtc": "2026-10-23T07:00:00Z",
+  "Rows": [
+    {
+      "RouteId": "R1",
+      "RouteName": "City Loop",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:00:00Z"
+    },
+    {
+      "RouteId": "R2",
+      "RouteName": "Campus Line",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:10:00Z"
+    },
+    {
+      "RouteId": "R3",
+      "RouteName": "Airport Express",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    },
+    {
+      "RouteId": "R4",
+      "RouteName": "Harbour Shuttle",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    }
+  ],
+  "ExecutedReadCommands": 1,
+  "MaterializedRoutes": 0,
+  "MaterializedTrips": 0,
+  "Commands": [
+    {
+      "Sql": "SELECT r.id, r.short_name, (\n    SELECT count(*)::int\n    FROM lab07.trips AS t\n    WHERE r.id = t.route_id AND t.status = \u0027Scheduled\u0027 AND t.scheduled_departure_utc \u003E= @__from_0 AND t.scheduled_departure_utc \u003C @__to_1), (\n    SELECT min(t0.scheduled_departure_utc)\n    FROM lab07.trips AS t0\n    WHERE r.id = t0.route_id AND t0.status = \u0027Scheduled\u0027 AND t0.scheduled_departure_utc \u003E= @__from_0 AND t0.scheduled_departure_utc \u003C @__to_1)\nFROM lab07.routes AS r\nORDER BY r.id",
+      "Parameters": {
+        "@__from_0": "2026-10-23T06:00:00.0000000Z",
+        "@__to_1": "2026-10-23T07:00:00.0000000Z"
+      }
+    }
+  ]
+}
+SQL: docs/evidence/lecture07/logs/20261020T0727441635394Z-live-61738909.sql
+[exit 0]
+$ app publish morning
+Published
+[exit 0]
+$ app book T201 campus-1
+{
+  "Status": "Booked",
+  "Receipt": {
+    "RequestId": "campus-1",
+    "TripId": "T201",
+    "BookedAtUtc": "2026-10-20T07:27:48.484433Z"
+  }
+}
+[exit 0]
+$ app book T201 campus-1
+{
+  "Status": "AlreadyBooked",
+  "Receipt": {
+    "RequestId": "campus-1",
+    "TripId": "T201",
+    "BookedAtUtc": "2026-10-20T07:27:48.484433Z"
+  }
+}
+[exit 0]
+$ app cancel T102
+Cancelled
+[exit 0]
+$ app rename R1 City Ring
+Renamed
+[exit 0]
+$ app book T102 cancelled-1
+{
+  "Status": "Cancelled",
+  "Receipt": null
+}
+[exit 2]
+$ app overview
+{
+  "Strategy": "live",
+  "FromUtc": "2026-10-23T06:00:00Z",
+  "ToUtc": "2026-10-23T07:00:00Z",
+  "Rows": [
+    {
+      "RouteId": "R1",
+      "RouteName": "City Ring",
+      "ScheduledTripCount": 1,
+      "NextDepartureUtc": "2026-10-23T06:20:00Z"
+    },
+    {
+      "RouteId": "R2",
+      "RouteName": "Campus Line",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:10:00Z"
+    },
+    {
+      "RouteId": "R3",
+      "RouteName": "Airport Express",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    },
+    {
+      "RouteId": "R4",
+      "RouteName": "Harbour Shuttle",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    }
+  ],
+  "ExecutedReadCommands": 1,
+  "MaterializedRoutes": 0,
+  "MaterializedTrips": 0,
+  "Commands": [
+    {
+      "Sql": "SELECT r.id, r.short_name, (\n    SELECT count(*)::int\n    FROM lab07.trips AS t\n    WHERE r.id = t.route_id AND t.status = \u0027Scheduled\u0027 AND t.scheduled_departure_utc \u003E= @__from_0 AND t.scheduled_departure_utc \u003C @__to_1), (\n    SELECT min(t0.scheduled_departure_utc)\n    FROM lab07.trips AS t0\n    WHERE r.id = t0.route_id AND t0.status = \u0027Scheduled\u0027 AND t0.scheduled_departure_utc \u003E= @__from_0 AND t0.scheduled_departure_utc \u003C @__to_1)\nFROM lab07.routes AS r\nORDER BY r.id",
+      "Parameters": {
+        "@__from_0": "2026-10-23T06:00:00.0000000Z",
+        "@__to_1": "2026-10-23T07:00:00.0000000Z"
+      }
+    }
+  ]
+}
+SQL: docs/evidence/lecture07/logs/20261020T0727594892121Z-live-ea93e6d9.sql
+[exit 0]
+$ app snapshot morning
+Snapshot morning, published 2026-10-20T07:27:46.2971040Z
+{
+  "Strategy": "snapshot",
+  "FromUtc": "2026-10-23T06:00:00Z",
+  "ToUtc": "2026-10-23T07:00:00Z",
+  "Rows": [
+    {
+      "RouteId": "R1",
+      "RouteName": "City Loop",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:00:00Z"
+    },
+    {
+      "RouteId": "R2",
+      "RouteName": "Campus Line",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:10:00Z"
+    },
+    {
+      "RouteId": "R3",
+      "RouteName": "Airport Express",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    },
+    {
+      "RouteId": "R4",
+      "RouteName": "Harbour Shuttle",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    }
+  ],
+  "ExecutedReadCommands": 1,
+  "MaterializedRoutes": 0,
+  "MaterializedTrips": 0,
+  "Commands": [
+    {
+      "Sql": "SELECT t.id, t.from_utc, t.published_at_utc, t.to_utc, s0.snapshot_id, s0.route_id, s0.next_departure_utc, s0.route_name, s0.scheduled_trip_count\nFROM (\n    SELECT s.id, s.from_utc, s.published_at_utc, s.to_utc\n    FROM lab07.snapshots AS s\n    WHERE s.id = @__snapshotId_0\n    LIMIT 2\n) AS t\nLEFT JOIN lab07.snapshot_routes AS s0 ON t.id = s0.snapshot_id\nORDER BY t.id, s0.route_id",
+      "Parameters": {
+        "@__snapshotId_0": "morning"
+      }
+    }
+  ]
+}
+SQL: docs/evidence/lecture07/logs/20261020T0728015739849Z-snapshot-dfa51467.sql
+[exit 0]
+$ app publish revised
+Published
+[exit 0]
+$ app snapshot revised
+Snapshot revised, published 2026-10-20T07:28:03.6793100Z
+{
+  "Strategy": "snapshot",
+  "FromUtc": "2026-10-23T06:00:00Z",
+  "ToUtc": "2026-10-23T07:00:00Z",
+  "Rows": [
+    {
+      "RouteId": "R1",
+      "RouteName": "City Ring",
+      "ScheduledTripCount": 1,
+      "NextDepartureUtc": "2026-10-23T06:20:00Z"
+    },
+    {
+      "RouteId": "R2",
+      "RouteName": "Campus Line",
+      "ScheduledTripCount": 2,
+      "NextDepartureUtc": "2026-10-23T06:10:00Z"
+    },
+    {
+      "RouteId": "R3",
+      "RouteName": "Airport Express",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    },
+    {
+      "RouteId": "R4",
+      "RouteName": "Harbour Shuttle",
+      "ScheduledTripCount": 0,
+      "NextDepartureUtc": null
+    }
+  ],
+  "ExecutedReadCommands": 1,
+  "MaterializedRoutes": 0,
+  "MaterializedTrips": 0,
+  "Commands": [
+    {
+      "Sql": "SELECT t.id, t.from_utc, t.published_at_utc, t.to_utc, s0.snapshot_id, s0.route_id, s0.next_departure_utc, s0.route_name, s0.scheduled_trip_count\nFROM (\n    SELECT s.id, s.from_utc, s.published_at_utc, s.to_utc\n    FROM lab07.snapshots AS s\n    WHERE s.id = @__snapshotId_0\n    LIMIT 2\n) AS t\nLEFT JOIN lab07.snapshot_routes AS s0 ON t.id = s0.snapshot_id\nORDER BY t.id, s0.route_id",
+      "Parameters": {
+        "@__snapshotId_0": "revised"
+      }
+    }
+  ]
+}
+SQL: docs/evidence/lecture07/logs/20261020T0728058532193Z-snapshot-0c722d81.sql
+[exit 0]
