@@ -1,1 +1,12 @@
 .DS_Store
+
+# build output
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+*.user
+
+# local secrets and dependencies
+.env
+node_modules/

@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: mobility
       POSTGRES_PASSWORD: mobility
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - ./database/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
